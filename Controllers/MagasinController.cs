@@ -9,10 +9,12 @@ namespace odm_api.Controllers
     public class MagasinController : ControllerBase
     {
         private readonly MagasinRepository _repository;
+        private readonly EmplacementRepository _emplacementRepository;
 
-        public MagasinController(MagasinRepository repository)
+        public MagasinController(MagasinRepository repository, EmplacementRepository emplacementRepository)
         {
             _repository = repository;
+            _emplacementRepository = emplacementRepository;
         }
 
         [HttpGet]
@@ -27,6 +29,21 @@ namespace odm_api.Controllers
         {
             var magasin = _repository.GetMagasinById(id);
             return magasin != null ? Ok(magasin) : NotFound();
+        }
+
+        // GET: /api/magasin/{id}/emplacements
+        [HttpGet("{id}/emplacements")]
+        public IActionResult GetEmplacementsByMagasin(int id)
+        {
+            try
+            {
+                var emplacements = _emplacementRepository.GetEmplacementsByMagasin(id);
+                return Ok(emplacements);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Erreur interne du serveur: " + ex.Message });
+            }
         }
     }
 }

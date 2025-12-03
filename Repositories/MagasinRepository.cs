@@ -96,5 +96,48 @@ namespace odm_api.Repositories
             }
             return null;
         }
+
+        public Magasin GetMagasinByEmplacement(int emplacementId)
+        {
+            Magasin magasin = null;
+            using (var conn = _dbService.GetConnection())
+            {
+                conn.Open();
+                using (var cmd = new SqlCommand("ps_Emplacements_Magasins_GetAndSelect", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@EmplacementID", emplacementId);
+
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            magasin = MapMagasinFromSelectSp(reader);
+                        }
+                    }
+                }
+            }
+            return magasin;
+        }
+
+        private Magasin MapMagasinFromSelectSp(SqlDataReader reader)
+        {
+            if (reader.IsDBNull(reader.GetOrdinal("MagasinID"))) return null;
+
+            return new Magasin
+            {
+                ID = (int)reader["MagasinID"],
+                Designation = reader["MagasinDesignation"].ToString(),
+                Desactive = (bool)reader["MagasinActif"],
+                // Default values for fields not returned by SP
+                CreationDate = DateTime.MinValue,
+                CreationUtilisateur = string.Empty,
+                StockTypeID = 0,
+                StockTypeDesignation = string.Empty,
+                MagasinLocalisation = string.Empty,
+                EstExterne = false,
+                EstTransit = false
+            };
+        }
     }
 }
