@@ -39,6 +39,28 @@ namespace odm_api.Repositories
             return emplacements;
         }
 
+        public List<Emplacement> GetAllEmplacementsSelect()
+        {
+            var emplacements = new List<Emplacement>();
+            using (var conn = _dbService.GetConnection())
+            {
+                conn.Open();
+                using (var cmd = new SqlCommand("ps_Emplacements_Magasins_GetAndSelect", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            emplacements.Add(MapEmplacementFromSelectSp(reader));
+                        }
+                    }
+                }
+            }
+            return emplacements;
+        }
+
         public Emplacement GetById(int id)
         {
             Emplacement emplacement = null;
@@ -60,6 +82,82 @@ namespace odm_api.Repositories
                 }
             }
             return emplacement;
+        }
+
+        public List<Emplacement> GetEmplacementsByMagasin(int magasinId)
+        {
+            var emplacements = new List<Emplacement>();
+            using (var conn = _dbService.GetConnection())
+            {
+                conn.Open();
+                using (var cmd = new SqlCommand("ps_Emplacements_Magasins_GetAndSelect", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@MagasinID", magasinId);
+
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            emplacements.Add(MapEmplacementFromSelectSp(reader));
+                        }
+                    }
+                }
+            }
+            return emplacements;
+        }
+
+        public Magasin GetMagasinByEmplacement(int emplacementId)
+        {
+            Magasin magasin = null;
+            using (var conn = _dbService.GetConnection())
+            {
+                conn.Open();
+                using (var cmd = new SqlCommand("ps_Emplacements_Magasins_GetAndSelect", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@EmplacementID", emplacementId);
+
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            magasin = MapMagasinFromSelectSp(reader);
+                        }
+                    }
+                }
+            }
+            return magasin;
+        }
+
+        private Emplacement MapEmplacementFromSelectSp(SqlDataReader reader)
+        {
+            return new Emplacement
+            {
+                Id = (int)reader["EmplacementID"],
+                Designation = reader["EmplacementDesignation"].ToString(),
+                Desactive = (bool)reader["EmplacementActif"],
+                MagasinId = reader.IsDBNull(reader.GetOrdinal("MagasinID")) ? null : (int?)reader["MagasinID"],
+                MagasinDesignation = reader["MagasinDesignation"]?.ToString(),
+                // Les autres champs sont laissés par défaut car non retournés par la PS simplifiée
+                CreationDate = DateTime.MinValue,
+                CreationUtilisateur = string.Empty
+            };
+        }
+
+        private Magasin MapMagasinFromSelectSp(SqlDataReader reader)
+        {
+            if (reader.IsDBNull(reader.GetOrdinal("MagasinID"))) return null;
+
+            return new Magasin
+            {
+                ID = (int)reader["MagasinID"],
+                Designation = reader["MagasinDesignation"].ToString(),
+                Desactive = (bool)reader["MagasinActif"],
+                // Les autres champs sont laissés par défaut car non retournés par la PS simplifiée
+                CreationDate = DateTime.MinValue,
+                CreationUtilisateur = string.Empty
+            };
         }
 
         private Emplacement MapEmplacementFromReader(SqlDataReader reader)
