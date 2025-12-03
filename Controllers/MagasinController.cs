@@ -9,10 +9,12 @@ namespace odm_api.Controllers
     public class MagasinController : ControllerBase
     {
         private readonly MagasinRepository _repository;
+        private readonly EmplacementRepository _emplacementRepository;
 
-        public MagasinController(MagasinRepository repository)
+        public MagasinController(MagasinRepository repository, EmplacementRepository emplacementRepository)
         {
             _repository = repository;
+            _emplacementRepository = emplacementRepository;
         }
 
         [HttpGet]
@@ -27,6 +29,13 @@ namespace odm_api.Controllers
         {
             var magasin = _repository.GetMagasinById(id);
             return magasin != null ? Ok(magasin) : NotFound();
+        }
+
+        [HttpGet("{id}/emplacements")]
+        public IActionResult GetEmplacements(int id)
+        {
+             var emplacements = _emplacementRepository.GetAll(-1, id);
+             return Ok(emplacements);
         }
     }
 }

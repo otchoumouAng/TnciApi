@@ -21,7 +21,7 @@ namespace odm_api.Repositories
             using (var conn = _dbService.GetConnection())
             {
                 conn.Open();
-                using (var cmd = new SqlCommand("V2_Magasin_Select", conn))
+                using (var cmd = new SqlCommand("pp_Magasin_Select", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
                     cmd.Parameters.AddWithValue("@Status", -1);
@@ -31,25 +31,7 @@ namespace odm_api.Repositories
                     {
                         while (reader.Read())
                         {
-                            magasins.Add(new Magasin
-                            {
-                                ID = (int)reader["ID"],
-                                Designation = reader["Designation"]?.ToString(),
-                                StockTypeID = (int)reader["StockTypeID"],
-                                StockTypeDesignation = reader["StockTypeDesignation"]?.ToString(),
-                                MagasinLocalisation = reader["MagasinLocalisation"]?.ToString(),
-                                EstExterne = (bool)reader["EstExterne"],
-                                EstTransit = (bool)reader["EstTransit"],
-                                Desactive = (bool)reader["Desactive"],
-                                CreationUtilisateur = reader["CreationUtilisateur"]?.ToString(),
-                                CreationDate = (DateTime)reader["CreationDate"],
-                                ModificationUtilisateur = reader["ModificationUtilisateur"]?.ToString(),
-                                ModificationDate = reader["ModificationDate"] as DateTime?,
-                                RowVersionKey = reader["RowVersionKey"] as byte[],
-                                SiteID = reader["SiteID"] as int?,
-                                SiteNom = reader["SiteNom"]?.ToString(),
-                                PontBascule = reader["APontBascule"] as bool?
-                            });
+                            magasins.Add(MapMagasinFromReader(reader));
                         }
                     }
                 }
@@ -62,39 +44,40 @@ namespace odm_api.Repositories
             using (var conn = _dbService.GetConnection())
             {
                 conn.Open();
-                using (var cmd = new SqlCommand("V2_Magasin_Get", conn))
+                using (var cmd = new SqlCommand("pp_Magasin_Get", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@ID", id);
+                    cmd.Parameters.AddWithValue("@MagasinID", id);
 
                     using (var reader = cmd.ExecuteReader())
                     {
                         if (reader.Read())
                         {
-                            return new Magasin
-                            {
-                                ID = (int)reader["ID"],
-                                Designation = reader["Designation"]?.ToString(),
-                                StockTypeID = (int)reader["StockTypeID"],
-                                StockTypeDesignation = reader["StockTypeDesignation"]?.ToString(),
-                                MagasinLocalisation = reader["MagasinLocalisation"]?.ToString(),
-                                EstExterne = (bool)reader["EstExterne"],
-                                EstTransit = (bool)reader["EstTransit"],
-                                Desactive = (bool)reader["Desactive"],
-                                CreationUtilisateur = reader["CreationUtilisateur"]?.ToString(),
-                                CreationDate = (DateTime)reader["CreationDate"],
-                                ModificationUtilisateur = reader["ModificationUtilisateur"]?.ToString(),
-                                ModificationDate = reader["ModificationDate"] as DateTime?,
-                                RowVersionKey = reader["RowVersionKey"] as byte[],
-                                SiteID = reader["SiteID"] as int?,
-                                SiteNom = reader["SiteNom"]?.ToString(),
-                                PontBascule = reader["APontBascule"] as bool?
-                            };
+                            return MapMagasinFromReader(reader);
                         }
                     }
                 }
             }
             return null;
+        }
+
+        private Magasin MapMagasinFromReader(SqlDataReader reader)
+        {
+            return new Magasin
+            {
+                ID = (int)reader["ID"],
+                Designation = reader["Designation"]?.ToString(),
+                Description = reader["Description"] != DBNull.Value ? reader["Description"].ToString() : null,
+                MagasinLocalisation = reader["MagasinLocalisation"] != DBNull.Value ? reader["MagasinLocalisation"].ToString() : null,
+                EstInterne = Convert.ToBoolean(reader["EstInterne"]),
+                EstPrincipale = Convert.ToBoolean(reader["EstPrincipale"]),
+                Desactive = reader["Desactive"] != DBNull.Value && (bool)reader["Desactive"],
+                CreationUtilisateur = reader["CreationUtilisateur"]?.ToString(),
+                CreationDate = (DateTime)reader["CreationDate"],
+                ModificationUtilisateur = reader["ModificationUtilisateur"] != DBNull.Value ? reader["ModificationUtilisateur"].ToString() : null,
+                ModificationDate = reader["ModificationDate"] as DateTime?,
+                RowVersionKey = reader["RowVersionKey"] as byte[]
+            };
         }
     }
 }

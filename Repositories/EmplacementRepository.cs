@@ -21,7 +21,7 @@ namespace odm_api.Repositories
             using (var conn = _dbService.GetConnection())
             {
                 conn.Open();
-                using (var cmd = new SqlCommand("V2_Emplacement_Select", conn))
+                using (var cmd = new SqlCommand("ps_Emplacement_Select", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
                     cmd.Parameters.AddWithValue("@Status", status);
@@ -45,7 +45,7 @@ namespace odm_api.Repositories
             using (var conn = _dbService.GetConnection())
             {
                 conn.Open();
-                using (var cmd = new SqlCommand("V2_Emplacement_Get", conn))
+                using (var cmd = new SqlCommand("ps_Emplacement_Get", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
                     cmd.Parameters.AddWithValue("@ID", id);
@@ -68,7 +68,6 @@ namespace odm_api.Repositories
             {
                 Id = reader.GetInt32(reader.GetOrdinal("ID")),
                 
-                // CORRECTION : Gestion des valeurs NULL pour les champs liés au magasin
                 MagasinId = reader.IsDBNull(reader.GetOrdinal("MagasinID")) ? null : (int?)reader.GetInt32(reader.GetOrdinal("MagasinID")),
                 MagasinDesignation = reader.IsDBNull(reader.GetOrdinal("MagasinDesignation")) ? null : reader.GetString(reader.GetOrdinal("MagasinDesignation")),
                 
@@ -83,4 +82,3 @@ namespace odm_api.Repositories
         }
     }
 }
-
