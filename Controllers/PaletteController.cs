@@ -58,15 +58,86 @@ namespace odm_api.Controllers
             try
             {
                 _repository.DeclarerPaletteAndMove(paletteData);
-                // On retourne la palette mise à jour (notamment le RowVersion)
                 return Ok(new { Message = "Palette déclarée avec succès.", Palette = paletteData });
             }
             catch (Exception ex)
             {
-                // On renvoie une BadRequest avec le message d'erreur de la procédure stockée
                 return BadRequest(new { Error = ex.Message });
             }
         }
+
+        // -------------------------------------------------------------------
+        // NOUVEAUX ENDPOINTS DE MOUVEMENT
+        // -------------------------------------------------------------------
+
+        // POST: api/palette/deplacer
+        // Initie un déplacement (Mise en Transit)
+        [HttpPost("deplacer")]
+        public IActionResult DeplacerPalette([FromBody] PaletteDeplacementRequest request)
+        {
+            if (request == null || request.PaletteId == Guid.Empty)
+            {
+                return BadRequest("Données invalides : ID Palette requis.");
+            }
+
+            try
+            {
+                var transfertId = _repository.DeplacerPalette(request);
+                return Ok(new 
+                { 
+                    Message = "Palette mise en transit avec succès.", 
+                    TransfertID = transfertId 
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Error = ex.Message });
+            }
+        }
+
+        // POST: api/palette/reception
+        // Finalise un déplacement (Réception depuis Transit)
+        [HttpPost("reception")]
+        public IActionResult ReceptionnerPalette([FromBody] PaletteReceptionRequest request)
+        {
+            if (request == null || request.PaletteId == Guid.Empty)
+            {
+                return BadRequest("Données invalides : ID Palette requis.");
+            }
+
+            try
+            {
+                _repository.ReceptionnerPalette(request);
+                return Ok(new { Message = "Palette réceptionnée avec succès." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Error = ex.Message });
+            }
+        }
+
+        // GET: api/palette/transite?userId=...
+        [HttpGet("transite")]
+        public IActionResult GetPalettesEnTransit([FromQuery] Guid userId)
+        {
+            if (userId == Guid.Empty)
+            {
+                return BadRequest("L'ID utilisateur est requis.");
+            }
+
+            try
+            {
+                // La variable 'palettes' sera maintenant une List<PaletteTransitDto>
+                var palettes = _repository.GetPalettesEnTransitByUser(userId);
+                return Ok(palettes);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Erreur interne: {ex.Message}");
+            }
+        }
+
+        // -------------------------------------------------------------------
 
         // GET: api/palette/mouvement
         [HttpGet("mouvement")]

@@ -8,9 +8,9 @@ namespace odm_api.Controllers
     [Route("api/operationType")]
     public class OperationTypeController : ControllerBase
     {
-        private readonly operationTypeRepository _repository;
+        private readonly OperationTypeRepository _repository;
 
-        public OperationTypeController(operationTypeRepository repository)
+        public OperationTypeController(OperationTypeRepository repository)
         {
             _repository = repository;
         }

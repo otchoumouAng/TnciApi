@@ -17,7 +17,7 @@ namespace odm_api.Repositories
         }
 
         // -------------------------------------------------------------------
-        // PALETTES
+        // PALETTES - LECTURE
         // -------------------------------------------------------------------
 
         public List<Palette> GetPalettes(PaletteFilter filter)
@@ -48,6 +48,47 @@ namespace odm_api.Repositories
             return list;
         }
 
+        // MODIFICATION : Retourne maintenant une liste de DTOs légers
+        public List<PaletteTransitDto> GetPalettesEnTransitByUser(Guid userId)
+        {
+            var list = new List<PaletteTransitDto>();
+            using (var conn = _dbService.GetConnection())
+            {
+                conn.Open();
+                using (var cmd = new SqlCommand("pp_Palette_Select_Transit_ByUser", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@UserId", userId);
+
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            list.Add(new PaletteTransitDto
+                            {
+                                Id = reader["ID"] != DBNull.Value ? (Guid)reader["ID"] : Guid.Empty,
+                                Numero = reader["Numero"]?.ToString(),
+                                Statut = reader["Statut"]?.ToString(),
+                                
+                                NumeroProduction = reader["NumeroProduction"]?.ToString(),
+                                ProduitDesignation = reader["ProduitDesignation"]?.ToString(),
+                                TypeProduitDesignation = reader["TypeProduitDesignation"]?.ToString(),
+                                
+                                NomArticle = reader["NomArticle"]?.ToString(),
+                                CodeArticle = reader["CodeArticle"]?.ToString(),
+                                
+                                StockEmplacement = reader["StockEmplacement"]?.ToString(),
+                                
+                                CreationUtilisateur = reader["CreationUtilisateur"]?.ToString(),
+                                CreationDate = reader["CreationDate"] != DBNull.Value ? (DateTime)reader["CreationDate"] : DateTime.MinValue
+                            });
+                        }
+                    }
+                }
+            }
+            return list;
+        }
+
         public Palette GetPaletteById(Guid id)
         {
             using (var conn = _dbService.GetConnection())
@@ -69,6 +110,147 @@ namespace odm_api.Repositories
             }
             return null;
         }
+
+        // -------------------------------------------------------------------
+        // PALETTES - ACTIONS
+        // -------------------------------------------------------------------
+
+        public void DeclarerPaletteAndMove(Palette palette)
+        {
+            using (var conn = _dbService.GetConnection())
+            {
+                conn.Open();
+                using (var cmd = new SqlCommand("pp_Palette_DeclareAndMove", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@PaletteID", palette.Id);
+                    cmd.Parameters.AddWithValue("@OrdreDeFabricationID", palette.OrdreDeProductionID);
+                    cmd.Parameters.AddWithValue("@UtilisateurModification", palette.ModificationUtilisateur ?? "System");
+
+                    var rvParam = cmd.Parameters.Add("@RowVersion", SqlDbType.Timestamp);
+                    rvParam.Direction = ParameterDirection.InputOutput;
+                    rvParam.Value = palette.RowVersionKey;
+
+                    var errorParam = cmd.Parameters.Add("@ErrorMessage", SqlDbType.VarChar, 1000);
+                    errorParam.Direction = ParameterDirection.Output;
+
+                    try
+                    {
+                        cmd.ExecuteNonQuery();
+
+                        string errorMessage = errorParam.Value?.ToString();
+                        if (!string.IsNullOrEmpty(errorMessage))
+                        {
+                            throw new Exception(errorMessage);
+                        }
+
+                        if (rvParam.Value != DBNull.Value)
+                        {
+                            palette.RowVersionKey = (byte[])rvParam.Value;
+                        }
+                    }
+                    catch (SqlException ex)
+                    {
+                        throw new Exception("Erreur SQL lors de la déclaration: " + ex.Message, ex);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Initie le déplacement (Mise en Transit). Retourne l'ID du transfert créé.
+        /// </summary>
+        public Guid DeplacerPalette(PaletteDeplacementRequest request)
+        {
+            using (var conn = _dbService.GetConnection())
+            {
+                conn.Open();
+                using (var cmd = new SqlCommand("pp_Palette_Deplacer", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    // Paramètres d'entrée
+                    cmd.Parameters.AddWithValue("@PaletteId", request.PaletteId);
+                    cmd.Parameters.AddWithValue("@TypeOperationID", request.TypeOperationID);
+                    cmd.Parameters.AddWithValue("@CreationUser", request.CreationUser);
+                    cmd.Parameters.AddWithValue("@Description", (object)request.Description ?? DBNull.Value);
+                    
+                    // Paramètres de sortie
+                    var transfertIdParam = new SqlParameter("@TransfertID", SqlDbType.UniqueIdentifier) { Direction = ParameterDirection.Output };
+                    var errorParam = new SqlParameter("@ErrorMessage", SqlDbType.VarChar, 1000) { Direction = ParameterDirection.Output };
+
+                    cmd.Parameters.Add(transfertIdParam);
+                    cmd.Parameters.Add(errorParam);
+
+                    try
+                    {
+                        cmd.ExecuteNonQuery();
+
+                        string errorMessage = errorParam.Value?.ToString();
+                        if (!string.IsNullOrEmpty(errorMessage))
+                        {
+                            throw new Exception(errorMessage);
+                        }
+
+                        if (transfertIdParam.Value != DBNull.Value)
+                        {
+                            return (Guid)transfertIdParam.Value;
+                        }
+                        return Guid.Empty;
+                    }
+                    catch (SqlException ex)
+                    {
+                        throw new Exception("Erreur SQL lors du déplacement: " + ex.Message, ex);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Finalise le déplacement (Réception depuis Transit).
+        /// </summary>
+        public void ReceptionnerPalette(PaletteReceptionRequest request)
+        {
+            using (var conn = _dbService.GetConnection())
+            {
+                conn.Open();
+                using (var cmd = new SqlCommand("pp_Palette_Deplacer_Reception", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    // Paramètres d'entrée
+                    cmd.Parameters.AddWithValue("@PaletteId", request.PaletteId);
+                    cmd.Parameters.AddWithValue("@MagasinDestinationId", request.MagasinDestinationId);
+                    cmd.Parameters.AddWithValue("@EmplacementDestinationID", request.EmplacementDestinationID);
+                    cmd.Parameters.AddWithValue("@CreationUser", request.CreationUser);
+                    // La date est gérée par la procédure (GETDATE par défaut)
+
+                    // Paramètre de sortie
+                    var errorParam = new SqlParameter("@ErrorMessage", SqlDbType.VarChar, 1000) { Direction = ParameterDirection.Output };
+                    cmd.Parameters.Add(errorParam);
+
+                    try
+                    {
+                        cmd.ExecuteNonQuery();
+
+                        string errorMessage = errorParam.Value?.ToString();
+                        if (!string.IsNullOrEmpty(errorMessage))
+                        {
+                            throw new Exception(errorMessage);
+                        }
+                    }
+                    catch (SqlException ex)
+                    {
+                        throw new Exception("Erreur SQL lors de la réception: " + ex.Message, ex);
+                    }
+                }
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // MAPPERS & HELPER
+        // -------------------------------------------------------------------
 
         private Palette MapPalette(SqlDataReader reader)
         {
@@ -126,54 +308,6 @@ namespace odm_api.Repositories
             };
         }
 
-        public void DeclarerPaletteAndMove(Palette palette)
-        {
-            using (var conn = _dbService.GetConnection())
-            {
-                conn.Open();
-                using (var cmd = new SqlCommand("pp_Palette_DeclareAndMove_2", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-
-                    // Input parameters
-                    cmd.Parameters.AddWithValue("@PaletteID", palette.Id);
-                    cmd.Parameters.AddWithValue("@OrdreDeFabricationID", palette.OrdreDeProductionID);
-                    cmd.Parameters.AddWithValue("@UtilisateurModification", palette.ModificationUtilisateur ?? "System");
-
-                    // RowVersion (InputOutput)
-                    var rvParam = cmd.Parameters.Add("@RowVersion", SqlDbType.Timestamp);
-                    rvParam.Direction = ParameterDirection.InputOutput;
-                    rvParam.Value = palette.RowVersionKey;
-
-                    // ErrorMessage (Output)
-                    var errorParam = cmd.Parameters.Add("@ErrorMessage", SqlDbType.VarChar, 1000);
-                    errorParam.Direction = ParameterDirection.Output;
-
-                    try
-                    {
-                        cmd.ExecuteNonQuery();
-
-                        // Check for business logic error from SP
-                        string errorMessage = errorParam.Value?.ToString();
-                        if (!string.IsNullOrEmpty(errorMessage))
-                        {
-                            throw new Exception(errorMessage);
-                        }
-
-                        // Update RowVersion on success
-                        if (rvParam.Value != DBNull.Value)
-                        {
-                            palette.RowVersionKey = (byte[])rvParam.Value;
-                        }
-                    }
-                    catch (SqlException ex)
-                    {
-                        throw new Exception("Erreur SQL lors de la déclaration: " + ex.Message, ex);
-                    }
-                }
-            }
-        }
-
         // -------------------------------------------------------------------
         // MOUVEMENTS DE STOCK
         // -------------------------------------------------------------------
@@ -213,7 +347,6 @@ namespace odm_api.Repositories
             using (var conn = _dbService.GetConnection())
             {
                 conn.Open();
-                // Utilisation de la nouvelle procédure stockée ps_MouvementStockProduit_Get
                 using (var cmd = new SqlCommand("ps_MouvementStockProduit_Get", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
@@ -231,13 +364,10 @@ namespace odm_api.Repositories
             return null;
         }
 
-        // Helper pour mapper les résultats des SPs de Mouvement (Select et Get)
-        // Les noms de colonnes ici correspondent aux alias définis dans le SQL (ex: MouvementStockPaletteID)
         private MouvementStockPalette MapMouvementStockPalette(SqlDataReader reader)
         {
             return new MouvementStockPalette
             {
-                // Mapping basé sur les alias de ps_MouvementStockPaletteProduit_Get / Select
                 Id = reader["MouvementStockID"] != DBNull.Value ? (Guid)reader["MouvementStockID"] : null,
                 CodeMagasin = reader["CodeMagasin"] != DBNull.Value ? (int)reader["CodeMagasin"] : 0,
                 MagasinNom = reader["MagasinNom"]?.ToString(),

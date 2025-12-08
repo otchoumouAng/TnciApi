@@ -41,7 +41,7 @@ builder.Services.AddScoped<GradeRepository>();
 builder.Services.AddScoped<ProduitRepository>();
 builder.Services.AddScoped<EmplacementRepository>();
 builder.Services.AddScoped<ParametreRepository>();
-builder.Services.AddScoped<operationTypeRepository>();
+builder.Services.AddScoped<OperationTypeRepository>();
 builder.Services.AddScoped<IMouvementStockRepository, MouvementStockRepository>();
 builder.Services.AddScoped<PaletteRepository>();
 

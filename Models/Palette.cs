@@ -9,7 +9,7 @@ namespace odm_api.Models
         public string NumeroProduction { get; set; }
         public int Annee { get; set; }
         public int Semaine { get; set; }
-        public string Numero { get; set; } // paNumero est souvent une string ou un format spécifique
+        public string Numero { get; set; } 
         
         public int? ProduitID { get; set; }
         public string ProduitDesignation { get; set; }
@@ -124,5 +124,48 @@ namespace odm_api.Models
         public DateTime? DateDebut { get; set; } = null;
         public DateTime? DateFin { get; set; } = null;
         public string? Statut { get; set; } = null;
+    }
+
+
+    /// <summary>
+    /// Modèle pour initier un déplacement (Mise en Transit)
+    /// </summary>
+    public class PaletteDeplacementRequest
+    {
+        public Guid PaletteId { get; set; }
+        public int TypeOperationID { get; set; }
+        public string CreationUser { get; set; }
+        public string Description { get; set; }
+    }
+
+    /// <summary>
+    /// Modèle pour finaliser un déplacement (Réception)
+    /// </summary>
+    public class PaletteReceptionRequest
+    {
+        public Guid PaletteId { get; set; }
+        public int MagasinDestinationId { get; set; }
+        public int EmplacementDestinationID { get; set; }
+        public string CreationUser { get; set; }
+    }
+
+
+    public class PaletteTransitDto
+    {
+        public Guid Id { get; set; }
+        public string Numero { get; set; }
+        public string Statut { get; set; }
+        
+        public string NumeroProduction { get; set; }
+        public string ProduitDesignation { get; set; }
+        public string TypeProduitDesignation { get; set; }
+        
+        public string NomArticle { get; set; }
+        public string CodeArticle { get; set; }
+        
+        public string StockEmplacement { get; set; }
+        
+        public string CreationUtilisateur { get; set; }
+        public DateTime CreationDate { get; set; }
     }
 }

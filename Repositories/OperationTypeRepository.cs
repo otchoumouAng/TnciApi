@@ -6,12 +6,11 @@ using System.Collections.Generic;
 
 namespace odm_api.Repositories
 {
-    // Recommendation: Rename this class to "OperationTypeRepository" to follow C# conventions
-    public class operationTypeRepository 
+    public class OperationTypeRepository 
     {
         private readonly DatabaseService _dbService;
 
-        public operationTypeRepository(DatabaseService dbService)
+        public OperationTypeRepository(DatabaseService dbService)
         {
             _dbService = dbService;
         }
@@ -25,7 +24,7 @@ namespace odm_api.Repositories
             using (var conn = _dbService.GetConnection())
             {
                 conn.Open();
-                using (var cmd = new SqlCommand("V6_TypeOperation_Select", conn))
+                using (var cmd = new SqlCommand("ps_TypeOperation_Select", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
                     using (var reader = cmd.ExecuteReader())
