@@ -48,6 +48,45 @@ namespace odm_api.Repositories
             return list;
         }
 
+        public List<PaletteTransitDto> GetPalettesEnTransit()
+        {
+            var list = new List<PaletteTransitDto>();
+            using (var conn = _dbService.GetConnection())
+            {
+                conn.Open();
+                using (var cmd = new SqlCommand("pp_Palette_Select_Transit", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            list.Add(new PaletteTransitDto
+                            {
+                                Id = reader["ID"] != DBNull.Value ? (Guid)reader["ID"] : Guid.Empty,
+                                Numero = reader["Numero"]?.ToString(),
+                                Statut = reader["Statut"]?.ToString(),
+
+                                NumeroProduction = reader["NumeroProduction"]?.ToString(),
+                                ProduitDesignation = reader["ProduitDesignation"]?.ToString(),
+                                TypeProduitDesignation = reader["TypeProduitDesignation"]?.ToString(),
+
+                                NomArticle = reader["NomArticle"]?.ToString(),
+                                CodeArticle = reader["CodeArticle"]?.ToString(),
+
+                                StockEmplacement = reader["StockEmplacement"]?.ToString(),
+
+                                CreationUtilisateur = reader["CreationUtilisateur"]?.ToString(),
+                                CreationDate = reader["CreationDate"] != DBNull.Value ? (DateTime)reader["CreationDate"] : DateTime.MinValue
+                            });
+                        }
+                    }
+                }
+            }
+            return list;
+        }
+
         // MODIFICATION : Retourne maintenant une liste de DTOs légers
         public List<PaletteTransitDto> GetPalettesEnTransitByUser(Guid userId)
         {

@@ -118,17 +118,21 @@ namespace odm_api.Controllers
 
         // GET: api/palette/transite?userId=...
         [HttpGet("transite")]
-        public IActionResult GetPalettesEnTransit([FromQuery] Guid userId)
+        public IActionResult GetPalettesEnTransit([FromQuery] Guid? userId)
         {
-            if (userId == Guid.Empty)
-            {
-                return BadRequest("L'ID utilisateur est requis.");
-            }
-
             try
             {
-                // La variable 'palettes' sera maintenant une List<PaletteTransitDto>
-                var palettes = _repository.GetPalettesEnTransitByUser(userId);
+                List<PaletteTransitDto> palettes;
+
+                if (userId.HasValue && userId.Value != Guid.Empty)
+                {
+                    palettes = _repository.GetPalettesEnTransitByUser(userId.Value);
+                }
+                else
+                {
+                    palettes = _repository.GetPalettesEnTransit();
+                }
+
                 return Ok(palettes);
             }
             catch (Exception ex)
