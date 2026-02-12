@@ -22,8 +22,16 @@ namespace odm_api.Controllers
         {
             try
             {
-                var emplacements = _repository.GetAll(status, magasinId);
-                return Ok(emplacements);
+                // Si aucun filtre n'est fourni (ou les valeurs par défaut), on utilise la nouvelle procédure optimisée
+                // qui retourne tous les emplacements (actifs par défaut selon la PS)
+                if (status == -1 && magasinId == -1)
+                {
+                    var emplacements = _repository.GetAllEmplacementsSelect();
+                    return Ok(emplacements);
+                }
+
+                var result = _repository.GetAll(status, magasinId);
+                return Ok(result);
             }
             catch (Exception ex)
             {
@@ -43,6 +51,40 @@ namespace odm_api.Controllers
                     return NotFound(new { message = $"Aucun emplacement trouvé avec l'ID {id}" });
                 }
                 return Ok(emplacement);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Erreur interne du serveur: " + ex.Message });
+            }
+        }
+
+        // GET: /api/magasin/{id}/emplacements
+        [HttpGet("~/api/magasin/{id}/emplacements")]
+        public IActionResult GetEmplacementsByMagasin(int id)
+        {
+            try
+            {
+                var emplacements = _repository.GetEmplacementsByMagasin(id);
+                return Ok(emplacements);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Erreur interne du serveur: " + ex.Message });
+            }
+        }
+
+        // GET: /api/emplacement/{id}/magasin
+        [HttpGet("{id}/magasin")]
+        public IActionResult GetMagasinByEmplacement(int id)
+        {
+            try
+            {
+                var magasin = _repository.GetMagasinByEmplacement(id);
+                if (magasin == null)
+                {
+                    return NotFound(new { message = $"Aucun magasin trouvé pour l'emplacement {id}" });
+                }
+                return Ok(magasin);
             }
             catch (Exception ex)
             {
